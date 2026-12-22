@@ -12,6 +12,16 @@ function positiveInt(name: string, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+/**
+ * 動かし方（APP_MODE）
+ *   demo（既定）：公開デモ。ログイン画面の「〜として体験」と見本の会社がある
+ *   service：お客さまが使う本番。デモの入り口と見本の会社を作らない（デモとは別の DB・Vercel プロジェクトで動かす）
+ */
+export type AppMode = "demo" | "service";
+export function appMode(): AppMode {
+  return process.env.APP_MODE === "service" ? "service" : "demo";
+}
+
 export const serverEnv = {
   get databaseUrl() {
     return required("DATABASE_URL");

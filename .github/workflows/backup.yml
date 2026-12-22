@@ -1,0 +1,69 @@
+name: 毎日のバックアップ（お客さま用の本番 DB）
+
+# お客さま用の本番の DB を毎日まるごと書き出し（pg_dump）、暗号化して GitHub に30日間保管する。
+# Neon の無料プランで戻せるのは直近の短い期間だけなので、その外側の控えとして使う。
+#
+# 必要な設定（GitHub の Settings → Secrets and variables → Actions）：
+#   BACKUP_DATABASE_URL：お客さま用の本番の DB の接続文字列（Neon の「直接接続」の方。プーラーでない方）
+#   BACKUP_PASSPHRASE  ：暗号化の合言葉（32文字以上のランダムな文字列。なくすと戻せないので、パスワード管理ソフトなどに保管）
+# どちらかが無ければ何もしないで終わる（公開デモだけの間は動かない）。
+#
+# このリポジトリは公開されていて、保管したファイルは GitHub にログインした人なら取り出せるため、必ず暗号化してから保管する。
+# 戻し方は docs/operations.md の「バックアップから戻す」。
+
+on:
+  schedule:
+    - cron: "30 18 * * *" # 毎日 3:30（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: 設定の確認
+        id: check
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "BACKUP_DATABASE_URL と BACKUP_PASSPHRASE が設定されていないため、バックアップしません"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [ ${#BACKUP_PASSPHRASE} -lt 32 ]; then
+            echo "::error::BACKUP_PASSPHRASE は32文字以上にしてください"
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: pg_dump（PostgreSQL 17 の版）を入れる
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: 書き出して暗号化する
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          STAMP=$(TZ=Asia/Tokyo date +%Y%m%d-%H%M)
+          # channel_binding は pg_dump（libpq）では使えるので、接続文字列はそのまま渡す
+          /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner --dbname="$BACKUP_DATABASE_URL" \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 --output "invoice-manager-$STAMP.dump.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          ls -l invoice-manager-*.dump.gpg
+          # 中身が空でないか（暗号化前の dump が極端に小さいと失敗とみなす）
+          test "$(stat -c %s invoice-manager-$STAMP.dump.gpg)" -gt 1024
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+      - name: 保管する（30日）
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoice-manager-backup-${{ env.STAMP }}
+          path: invoice-manager-*.dump.gpg
+          retention-days: 30
+          compression-level: 0

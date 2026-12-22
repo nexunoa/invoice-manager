@@ -25,7 +25,7 @@ const PERSONAS: { persona: DemoPersona; icon: typeof Stamp; title: string; text:
   { persona: "admin", icon: ShieldCheck, title: "管理者として体験", text: "代表の山田さん：すべての操作と会社の設定" },
 ];
 
-export function LoginPanel() {
+export function LoginPanel({ demoEnabled }: { demoEnabled: boolean }) {
   const [pending, setPending] = useState<DemoPersona | null>(null);
   const [, startTransition] = useTransition();
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
@@ -50,58 +50,65 @@ export function LoginPanel() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold tracking-tight">デモを体験する</h2>
-      <p className="text-keep mt-1.5 text-sm text-muted-foreground">
-        登録は不要です。あなた専用のデモ環境（架空の制作会社・社員5人）がすぐに作られます。体験中も画面の上で役割を切り替えられます。
-      </p>
+      {demoEnabled ? (
+        <>
+          <h2 className="text-2xl font-bold tracking-tight">デモを体験する</h2>
+          <p className="text-keep mt-1.5 text-sm text-muted-foreground">
+            登録は不要です。あなた専用のデモ環境（架空の制作会社・社員5人）がすぐに作られます。体験中も画面の上で役割を切り替えられます。
+          </p>
 
-      <div className="mt-6 grid gap-3">
-        {PERSONAS.map((item, i) => (
-          <button
-            key={item.persona}
-            type="button"
-            onClick={() => demo(item.persona)}
-            disabled={busy}
-            className={cn(
-              "group flex items-center gap-4 rounded-xl border bg-card p-4 text-left shadow-xs transition-[border-color,box-shadow] hover:border-brand/60 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
-              i === 0 && "border-brand/40",
-            )}
-          >
-            <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg", i === 0 ? "bg-brand text-white" : "bg-primary text-primary-foreground")}>
-              <item.icon className="size-5" aria-hidden />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold">{item.title}</div>
-              <div className="text-keep text-sm text-muted-foreground">{item.text}</div>
-            </div>
-            {pending === item.persona ? (
-              <Loader2 className="size-5 animate-spin text-brand" aria-label="準備中" />
-            ) : (
-              <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
-            )}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => demo("viewer")}
-          disabled={busy}
-          className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-60"
-        >
-          {pending === "viewer" ? <Loader2 className="size-4 animate-spin" aria-label="準備中" /> : <Eye className="size-4" aria-hidden />}
-          閲覧のみの権限で見る
-        </button>
-      </div>
-      {pending && (
-        <p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">
-          デモ用の会社（書類 約200件・過去12か月分）を準備しています…
-        </p>
+          <div className="mt-6 grid gap-3">
+            {PERSONAS.map((item, i) => (
+              <button
+                key={item.persona}
+                type="button"
+                onClick={() => demo(item.persona)}
+                disabled={busy}
+                className={cn(
+                  "group flex items-center gap-4 rounded-xl border bg-card p-4 text-left shadow-xs transition-[border-color,box-shadow] hover:border-brand/60 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60",
+                  i === 0 && "border-brand/40",
+                )}
+              >
+                <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg", i === 0 ? "bg-brand text-white" : "bg-primary text-primary-foreground")}>
+                  <item.icon className="size-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">{item.title}</div>
+                  <div className="text-keep text-sm text-muted-foreground">{item.text}</div>
+                </div>
+                {pending === item.persona ? (
+                  <Loader2 className="size-5 animate-spin text-brand" aria-label="準備中" />
+                ) : (
+                  <ArrowRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => demo("viewer")}
+              disabled={busy}
+              className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-60"
+            >
+              {pending === "viewer" ? <Loader2 className="size-4 animate-spin" aria-label="準備中" /> : <Eye className="size-4" aria-hidden />}
+              閲覧のみの権限で見る
+            </button>
+          </div>
+          {pending && (
+            <p className="mt-3 text-center text-sm text-muted-foreground" aria-live="polite">
+              デモ用の会社（書類 約200件・過去12か月分）を準備しています…
+            </p>
+          )}
+
+          <div className="my-8 flex items-center gap-3 text-xs text-muted-foreground">
+            <Separator className="flex-1" />
+            アカウントをお持ちの方
+            <Separator className="flex-1" />
+          </div>
+
+        </>
+      ) : (
+        <h2 className="mb-6 text-2xl font-bold tracking-tight">ログイン</h2>
       )}
-
-      <div className="my-8 flex items-center gap-3 text-xs text-muted-foreground">
-        <Separator className="flex-1" />
-        アカウントをお持ちの方
-        <Separator className="flex-1" />
-      </div>
 
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <div className="grid gap-1.5">

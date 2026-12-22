@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { KIND_LABEL } from "@/lib/domain/labels";
 import { loadPaper, pdfResponse } from "@/lib/pdf/load";
@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 /** 見積書・請求書の PDF（ログイン中の利用者の会社の書類だけ。RLS で確かめる） */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getCurrentUser();
+  const user = await apiUser();
   if (!user) return Response.json({ error: "ログインしてください" }, { status: 401 });
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return Response.json({ error: "見つかりません" }, { status: 404 });
