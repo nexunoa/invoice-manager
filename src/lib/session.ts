@@ -52,6 +52,12 @@ export async function readSession(): Promise<{ id: string; isAnonymous: boolean 
   return row ? { id: row.id, isAnonymous: row.is_anonymous } : null;
 }
 
+/** この端末のセッションのハッシュ（パスワードを変えたとき、この端末だけログインを残すため） */
+export async function currentTokenHash(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token && SESSION_TOKEN_PATTERN.test(token) ? hashToken(token) : null;
+}
+
 /** ログアウト：DB のセッションを消し、Cookie も消す */
 export async function endSession(): Promise<void> {
   const store = await cookies();

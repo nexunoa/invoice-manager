@@ -1,6 +1,7 @@
 /**
  * Vercel でのビルドの前処理（package.json の vercel-build）。
  * 本番（VERCEL_ENV=production）のときだけ、環境変数の確認 → マイグレーション → 見本の会社の作り直し を行う。
+ * APP_MODE=service（お客さまが使う本番）では見本の会社を作らない（マイグレーションだけ）。
  * プレビューでは DB を変更しない。
  */
 import postgres from "postgres";
@@ -24,7 +25,8 @@ async function main() {
   const sql = postgres(toPostgresJsUrl(url), { max: 1, prepare: false, onnotice: () => {} });
   try {
     await migrate(sql);
-    await seedShowcase(sql, { password: process.env.SEED_LOGIN_PASSWORD as string });
+    if (process.env.APP_MODE === "service") console.log("お客さま用の本番（APP_MODE=service）のため、見本の会社は作りません");
+    else await seedShowcase(sql, { password: process.env.SEED_LOGIN_PASSWORD as string });
   } finally {
     await sql.end();
   }

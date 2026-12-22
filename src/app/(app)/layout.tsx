@@ -1,4 +1,5 @@
 import { DemoBanner } from "@/components/layout/demo-banner";
+import { TrialBanner } from "@/components/layout/trial-banner";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { requireUser } from "@/lib/auth";
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar companyName={user.companyName} pendingCount={row.pending} />
       <div className="flex min-h-dvh flex-col lg:pl-60">
         {user.isDemo && <DemoBanner role={user.role} />}
+        {user.plan === "trial" && user.trialEndsAt && <TrialBanner endsAt={user.trialEndsAt} now={new Date()} />}
         <Header
           today={formatDateLong(new Date())}
           displayName={user.displayName}

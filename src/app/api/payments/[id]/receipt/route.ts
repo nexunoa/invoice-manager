@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { asUser } from "@/lib/db";
 import { loadReceipt, pdfResponse } from "@/lib/pdf/load";
 import { renderReceiptPdf } from "@/lib/pdf/render";
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 /** 領収書の PDF（領収書を発行した入金だけ） */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getCurrentUser();
+  const user = await apiUser();
   if (!user) return Response.json({ error: "ログインしてください" }, { status: 401 });
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return Response.json({ error: "見つかりません" }, { status: 404 });

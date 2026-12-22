@@ -9,7 +9,7 @@ import {
   createDemoSandbox, DEMO_PERSONAS, DEMO_TTL_HOURS, DemoCapacityError, deleteDemoOf, demoColleague, ensureDemoCapacity,
   type DemoPersona,
 } from "@/lib/demo/sandbox";
-import { serverEnv } from "@/lib/env";
+import { appMode, serverEnv } from "@/lib/env";
 import { verifyPassword } from "@/lib/password";
 import { endSession, record, startSession, underLimit } from "@/lib/session";
 
@@ -60,6 +60,8 @@ export async function signInWithPassword(input: z.infer<typeof loginSchema>): Pr
 /** デモを開始する：訪問者専用のデモ会社（社員5人）を作り、選んだ役割の社員としてログインする */
 export async function startDemo(persona: DemoPersona): Promise<ActionResult> {
   if (!DEMO_PERSONAS.includes(persona)) return { ok: false, error: "不正な操作です" };
+  // お客さまが使う本番（APP_MODE=service）ではデモを作らない
+  if (appMode() !== "demo") return { ok: false, error: "この環境ではデモを利用できません" };
   const current = await getCurrentUser();
   if (current?.isDemo) redirect("/dashboard");
   const byIp = `demo:ip:${await clientIp()}`;

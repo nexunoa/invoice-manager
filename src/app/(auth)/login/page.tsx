@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { FileCheck2, Percent, Stamp, Wallet } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { getCurrentUser } from "@/lib/auth";
+import { appMode } from "@/lib/env";
 import { LoginPanel } from "./login-panel";
 
 export const metadata = { title: "ログイン" };
@@ -16,6 +17,7 @@ const FEATURES = [
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
+  const demoEnabled = appMode() === "demo";
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -46,13 +48,13 @@ export default async function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-sidebar-muted">表示されるデータはすべて架空のデモデータです。</p>
+        {demoEnabled && <p className="text-xs text-sidebar-muted">表示されるデータはすべて架空のデモデータです。</p>}
       </section>
 
       <section className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <Logo className="mb-8 lg:hidden" />
-          <LoginPanel />
+          <LoginPanel demoEnabled={demoEnabled} />
         </div>
       </section>
     </div>

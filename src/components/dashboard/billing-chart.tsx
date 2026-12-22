@@ -22,7 +22,7 @@ export function BillingChart({ data }: { data: { month: string; billed: number; 
           <BarChart data={rows} barGap={2} barCategoryGap="22%" margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
-            <YAxis tickFormatter={(v: number) => formatYenCompact(v)} tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+            <YAxis domain={[0, (max: number) => Math.max(max, 100000)]} tickFormatter={(v: number) => formatYenCompact(v)} tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
             <Tooltip
               cursor={{ fill: "var(--accent)", opacity: 0.6 }}
               formatter={(v, name) => [formatYen(Number(v)), SERIES.find((s) => s.key === name)?.label ?? String(name)]}
